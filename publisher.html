@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSHANA Publisher</title>
+<style>
+body{margin:0;background:#f4f6f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#142b50;color:white;padding:20px;text-align:center}
+main{max-width:650px;margin:auto;padding:16px}
+.box{background:white;padding:18px;border-radius:14px;margin:15px 0}
+input,textarea,select{width:100%;box-sizing:border-box;padding:13px;margin:8px 0 15px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+textarea{min-height:130px}
+button{background:#087b55;color:white;border:0;border-radius:8px;padding:13px 18px;font-size:16px;margin:5px 0}
+.secondary{background:#555}
+#dashboard{display:none}
+#status{padding:10px;color:#555}
+</style>
+</head>
+<body>
+<header>
+<h1>ಕ್ಷಣ KSHANA</h1>
+<p>Publisher Dashboard</p>
+</header>
+<main>
+<section class="box" id="login">
+<h2>ಪ್ರಕಾಶಕರ ಲಾಗಿನ್</h2>
+<label>Email</label>
+<input id="email" type="email" placeholder="ನಿಮ್ಮ ಇಮೇಲ್">
+<label>Password</label>
+<input id="password" type="password" placeholder="ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್">
+<button onclick="loginUser()">Sign in</button>
+<div id="loginStatus"></div>
+</section>
+
+<section id="dashboard">
+<div class="box">
+<h2>ಹೊಸ ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</h2>
+<label>ಸುದ್ದಿಯ ಶೀರ್ಷಿಕೆ</label>
+<input id="title" placeholder="ಶೀರ್ಷಿಕೆ ಬರೆಯಿರಿ">
+<label>ವಿಭಾಗ</label>
+<select id="category">
+<option>ಟ್ರೆಂಡಿ</option>
+<option>ಶಿಕ್ಷಣ</option>
+<option>ವೃತ್ತಿ</option>
+<option>ಆರೋಗ್ಯ</option>
+<option>ಟಿಪ್ಸ್</option>
+<option>ಒಳ್ಳೆಯ ಸುದ್ದಿ</option>
+<option>ಗ್ರೇಟ್ ನ್ಯೂಸ್</option>
+<option>ಆಧ್ಯಾತ್ಮಿಕ</option>
+</select>
+<label>ಸಂಕ್ಷಿಪ್ತ ಮಾಹಿತಿ</label>
+<textarea id="summary" placeholder="ಸುದ್ದಿಯ ಸಾರಾಂಶ"></textarea>
+<label>ಪೂರ್ಣ ಸುದ್ದಿ</label>
+<textarea id="content" placeholder="ಸಂಪೂರ್ಣ ಸುದ್ದಿ ಬರೆಯಿರಿ"></textarea>
+<label>ಚಿತ್ರದ URL (ಐಚ್ಛಿಕ)</label>
+<input id="image" placeholder="https://...">
+<label>ಮೂಲ / ವರದಿಗಾರ</label>
+<input id="source" placeholder="ಮೂಲ ಅಥವಾ ವರದಿಗಾರರ ಹೆಸರು">
+<button onclick="publishStory()">ಸುದ್ದಿ ಪ್ರಕಟಿಸಿ</button>
+<div id="status"></div>
+</div>
+<button class="secondary" onclick="logoutUser()">Logout</button>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient(
+"https://oxjxlomkttvbmemtmtmq.supabase.co",
+"sb_publishable_SW_Mf_wc1z9P8FELTQJkxg_f5sCEB53"
+);
+
+async function loginUser(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginStatus");
+ msg.textContent="ಲಾಗಿನ್ ಆಗುತ್ತಿದೆ...";
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent="ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ: "+error.message;return;}
+ showDashboard();
+}
+function showDashboard(){
+ document.getElementById("login").style.display="none";
+ document.getElementById("dashboard").style.display="block";
+}
+async function logoutUser(){
+ await db.auth.signOut();
+ document.getElementById("dashboard").style.display="none";
+ document.getElementById("login").style.display="block";
+}
+async function publishStory(){
+ const title=document.getElementById("title").value.trim();
+ const category=document.getElementById("category").value;
+ const summary=document.getElementById("summary").value.trim();
+ const content=document.getElementById("content").value.trim();
+ const image_url=document.getElementById("image").value.trim();
+ const source=document.getElementById("source").value.trim();
+ const status=document.getElementById("status");
+ if(!title||!content){status.textContent="ಶೀರ್ಷಿಕೆ ಮತ್ತು ಪೂರ್ಣ ಸುದ್ದಿ ಕಡ್ಡಾಯ.";return;}
+ status.textContent="ಪ್ರಕಟಿಸಲಾಗುತ್ತಿದೆ...";
+ const {error}=await db.from("stories").insert([{
+ title,category,summary,content,image_url,source,
+ author:(await db.auth.getUser()).data.user?.email||"",
+ is_published:true,
+ published:true
+ }]);
+ if(error){status.textContent="ಪ್ರಕಟಣೆ ವಿಫಲ: "+error.message;return;}
+ status.textContent="ಸುದ್ದಿ ಯಶಸ್ವಿಯಾಗಿ ಪ್ರಕಟವಾಗಿದೆ!";
+ ["title","summary","content","image","source"].forEach(id=>document.getElementById(id).value="");
+}
+db.auth.getSession().then(({data})=>{
+ if(data.session)showDashboard();
+});
+</script>
+</body>
+</html>
