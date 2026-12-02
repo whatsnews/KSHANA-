@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ಕ್ಷಣ | KSHANA</title>
+<style>
+body{margin:0;background:#f7f8fa;color:#172033;font-family:Arial,sans-serif}
+header{background:#142b50;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:30px}
+header p{margin:6px}
+main{max-width:700px;margin:auto;padding:15px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+button{padding:10px 13px;border:1px solid #ddd;border-radius:22px;background:white;white-space:nowrap}
+button.active{background:#ffeadc;color:#b84b0b}
+article{background:white;padding:16px;margin:12px 0;border-radius:14px;border:1px solid #eee}
+article h3{margin:5px 0 10px}
+small{color:#777}
+#message{text-align:center;padding:20px;color:#666}
+</style>
+</head>
+<body>
+<header>
+<h1>ಕ್ಷಣ KSHANA</h1>
+<p>ಶುಭ ಸುದ್ದಿಗಳ ಪ್ರೇರಣೆ</p>
+</header>
+<main>
+<nav id="categories"></nav>
+<h2 id="heading">ಇಂದಿನ ಮಾಹಿತಿ</h2>
+<div id="message">ಸುದ್ದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...</div>
+<section id="stories"></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=window.supabase.createClient(
+"https://oxjxlomkttvbmemtmtmq.supabase.co",
+"sb_publishable_SW_Mf_wc1z9P8FELTQJkxg_f5sCEB53"
+);
+const cats=["ಎಲ್ಲವೂ","ಟ್ರೆಂಡಿ","ಶಿಕ್ಷಣ","ವೃತ್ತಿ","ಆರೋಗ್ಯ","ಟಿಪ್ಸ್","ಒಳ್ಳೆಯ ಸುದ್ದಿ","ಗ್ರೇಟ್ ನ್ಯೂಸ್","ಆಧ್ಯಾತ್ಮಿಕ"];
+let selected="ಎಲ್ಲವೂ",stories=[];
+function categories(){
+ const nav=document.getElementById("categories");
+ nav.replaceChildren();
+ cats.forEach(c=>{
+  const b=document.createElement("button");
+  b.textContent=c;
+  b.className=c===selected?"active":"";
+  b.onclick=()=>{selected=c;categories();render()};
+  nav.appendChild(b);
+ });
+}
+function render(){
+ const list=selected==="ಎಲ್ಲವೂ"?stories:stories.filter(s=>s.category===selected);
+ const area=document.getElementById("stories");
+ area.replaceChildren();
+ document.getElementById("heading").textContent=selected==="ಎಲ್ಲವೂ"?"ಇಂದಿನ ಮಾಹಿತಿ":selected;
+ document.getElementById("message").textContent=list.length?"":"ಈ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನೂ ಸುದ್ದಿಗಳಿಲ್ಲ.";
+ list.forEach(s=>{
+  const card=document.createElement("article");
+  const h=document.createElement("h3");
+  h.textContent=s.title;
+  const p=document.createElement("p");
+  p.textContent=s.summary||"";
+  const small=document.createElement("small");
+  small.textContent=s.category;
+  card.append(h,p,small);
+  area.appendChild(card);
+ });
+}
+async function load(){
+ categories();
+ const {data,error}=await db.from("stories")
+ .select("title,category,summary")
+ .eq("is_published",true)
+ .order("created_at",{ascending:false});
+ if(error){
+  document.getElementById("message").textContent="ಸುದ್ದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.";
+  return;
+ }
+ stories=data||[];
+ render();
+}
+load();
+</script>
+</body>
+</html>
